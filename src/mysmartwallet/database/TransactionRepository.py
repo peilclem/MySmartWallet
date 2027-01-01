@@ -19,6 +19,44 @@ class TransactionRepository:
         """
         self.db = db
 
+    def _hasLegacyCategoryColumn(self) -> bool:
+        """Check if the database stores the category as text
+
+        Databases created before the Categories table have a Category column
+        instead of Category_id.
+
+        Returns
+        -------
+        bool
+            True if the Transactions table has the old Category column
+        """
+        columns = self.db.fetchAll("PRAGMA table_info(Transactions)")
+        return any(column[1].lower() == "category" for column in columns)
+
+    def _insertQuery(self) -> str:
+        """Get the insert query matching the layout of the Transactions table
+
+        Category_id stays empty when no category has the given name.
+
+        Returns
+        -------
+        str
+            SQL query expecting date, account, label, amount and category name
+        """
+        if self._hasLegacyCategoryColumn():
+            return """
+            INSERT INTO Transactions
+            (Date, Account_id, Label, Amount, Category)
+            VALUES (?, ?, ?, ?, ?)
+            """
+
+        return """
+        INSERT INTO Transactions
+        (Date, Account_id, Label, Amount, Category_id)
+        VALUES (?, ?, ?, ?,
+            (SELECT Category_id FROM Categories WHERE Category_name = ? LIMIT 1))
+        """
+
     def add(self, transaction: Transaction):
         """Add a new transaction to the database
 
@@ -27,11 +65,7 @@ class TransactionRepository:
         transaction : Transaction
             Transaction to be added
         """
-        query = """
-        INSERT INTO Transactions
-        (Date, Account_id, Label, Amount, Category)
-        VALUES (?, ?, ?, ?, ?)
-        """
+        query = self._insertQuery()
         logger.debug(
             "Adding transaction",
             extra={
@@ -64,11 +98,7 @@ class TransactionRepository:
         transactions : list[Transaction]
             List of transactions to be added
         """
-        query = """
-        INSERT INTO Transactions
-        (Date, Account_id, Label, Amount, Category)
-        VALUES (?, ?, ?, ?, ?)
-        """
+        query = self._insertQuery()
         logger.info(
             "Adding transactions in the database", extra={"count": len(transactions)}
         )
@@ -97,23 +127,40 @@ class TransactionRepository:
         """
         logger.debug("Getting all transactions from the database")
 
-        query = """SELECT * FROM Transactions ORDER BY Date DESC"""
+        if self._hasLegacyCategoryColumn():
+            query = """
+            SELECT Date, Account_id, Label, Amount, Category
+            FROM Transactions
+            ORDER BY Date DESC
+            """
+        else:
+            # Without a category, fall back on the sign of the amount
+            query = """
+            SELECT t.Date, t.Account_id, t.Label, t.Amount,
+                COALESCE(
+                    c.Category_name,
+                    CASE WHEN t.Amount < 0 THEN 'Expense' ELSE 'Income' END
+                )
+            FROM Transactions t
+            LEFT JOIN Categories c ON c.Category_id = t.Category_id
+            ORDER BY t.Date DESC
+            """
         rows = self.db.fetchAll(query)
 
         return [
             Transaction(
-                date=row[1],
-                account=row[2],
-                label=row[3],
-                amount=row[4],
-                category=row[5],
+                date=row[0],
+                account=row[1],
+                label=row[2],
+                amount=row[3],
+                category=row[4],
             )
             for row in rows
         ]
 
 
 if __name__ == "__main__":
-    fileTest = r"C:\Users\peill\Documents\Python_Scripts\MySmartWallet\data\CIC\Extrait2407.pdf"
+    fileTest = r"C:\Users\peill\Documents\Python_Scripts\MySmartWallet\data\Extrait2311.pdf"
     from mysmartwallet.config.config import CONFIG
     from mysmartwallet.models.parsers.cic import CICParser
 
