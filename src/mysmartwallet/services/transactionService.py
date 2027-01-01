@@ -2,6 +2,7 @@ import logging
 
 from mysmartwallet.database.TransactionRepository import TransactionRepository
 from mysmartwallet.models.transaction import Transaction
+from mysmartwallet.utils.enums import EnumCategoryType
 
 logger = logging.getLogger(__name__)
 
@@ -74,7 +75,7 @@ class TransactionService:
                 transaction.label = transaction.label.upper().replace(text, "").strip()
         return transaction
 
-    def _categorizeTransaction(self, transaction: Transaction) -> str:
+    def _categorizeTransaction(self, transaction: Transaction) -> EnumCategoryType:
         """Dumb categorization
 
         Parameters
@@ -84,12 +85,7 @@ class TransactionService:
 
         Returns
         -------
-        _type_
-            _description_
+        EnumCategoryType
+            Category type matching the sign of the amount
         """
-        if transaction.amount < 0:
-            return "Expense"
-        elif transaction.amount > 0:
-            return "Income"
-        else:
-            return "Unknown"
+        return EnumCategoryType.fromAmount(transaction.amount)

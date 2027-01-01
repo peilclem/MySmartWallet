@@ -2,6 +2,7 @@ import logging
 
 from mysmartwallet.database.DatabaseManager import DatabaseManager
 from mysmartwallet.models.transaction import Transaction
+from mysmartwallet.utils.enums import EnumCategoryType
 
 logger = logging.getLogger(__name__)
 
@@ -134,26 +135,22 @@ class TransactionRepository:
             ORDER BY Date DESC
             """
         else:
-            # Without a category, fall back on the sign of the amount
             query = """
-            SELECT t.Date, t.Account_id, t.Label, t.Amount,
-                COALESCE(
-                    c.Category_name,
-                    CASE WHEN t.Amount < 0 THEN 'Expense' ELSE 'Income' END
-                )
+            SELECT t.Date, t.Account_id, t.Label, t.Amount, c.Category_name
             FROM Transactions t
             LEFT JOIN Categories c ON c.Category_id = t.Category_id
             ORDER BY t.Date DESC
             """
         rows = self.db.fetchAll(query)
 
+        # Without a category, fall back on the sign of the amount
         return [
             Transaction(
                 date=row[0],
                 account=row[1],
                 label=row[2],
                 amount=row[3],
-                category=row[4],
+                category=row[4] or EnumCategoryType.fromAmount(row[3]),
             )
             for row in rows
         ]

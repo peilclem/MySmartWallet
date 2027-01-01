@@ -32,7 +32,7 @@ class Category:
         bool
             True if the category is an expense category, False otherwise
         """
-        return self.type.lower() == "expense"
+        return self.type == EnumCategoryType.EXPENSE
 
     @property
     def isIncome(self) -> bool:
@@ -43,7 +43,7 @@ class Category:
         bool
             True if the category is an income category, False otherwise
         """
-        return self.type.lower() == "income"
+        return self.type == EnumCategoryType.INCOME
 
     @property
     def isTransfer(self) -> bool:
@@ -54,4 +54,4 @@ class Category:
         bool
             True if the category is a transfer category, False otherwise
         """
-        return self.type.lower() == "transfer"
+        return self.type == EnumCategoryType.TRANSFER

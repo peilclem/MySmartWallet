@@ -3,6 +3,7 @@ from abc import ABC, abstractmethod
 from datetime import date, datetime
 
 from mysmartwallet.models.transaction import Transaction
+from mysmartwallet.utils.enums import EnumAccountType
 
 logger = logging.getLogger(__name__)
 
@@ -81,7 +82,7 @@ class PdfParser(ABC):
 
         for transaction in transactions:
             account_id = int(transaction.account)
-            transaction.account = accountNames.get(account_id, "Unknown Account")
+            transaction.account = accountNames.get(account_id, EnumAccountType.UNKNOWN)
 
         return transactions
 

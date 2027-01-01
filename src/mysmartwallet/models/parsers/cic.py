@@ -5,6 +5,7 @@ import pdfplumber
 
 from mysmartwallet.models.parsers.base import PdfParser
 from mysmartwallet.models.transaction import Transaction
+from mysmartwallet.utils.enums import EnumAccountType
 
 logger = logging.getLogger(__name__)
 
@@ -156,10 +157,10 @@ class CICParser(PdfParser):
 
         for transaction in transactions:
             transaction.account = accountNames.get(
-                int(transaction.account), "Unknown Account"
+                int(transaction.account), EnumAccountType.UNKNOWN
             )
 
-            if transaction.account == "Unknown Account":
+            if transaction.account == EnumAccountType.UNKNOWN:
                 nbUnknownAccount += 1
 
         if nbUnknownAccount > 0:
@@ -181,22 +182,20 @@ class CICParser(PdfParser):
             lineUpper = line.upper()
 
             if "C/C" in lineUpper:
-                accountNames[k] = "Compte Courant"
+                accountNames[k] = EnumAccountType.COMPTE_COURANT
                 k += 1
 
             elif "LIVRET A" in lineUpper:
-                accountNames[k] = "Livret A"
+                accountNames[k] = EnumAccountType.LIVRET_A
                 k += 1
 
             elif "DURABLE SOLIDAIRE" in lineUpper:
-                accountNames[k] = "LDDS"
+                accountNames[k] = EnumAccountType.LDDS
                 k += 1
 
             elif "LIVRET JEUNE" in lineUpper:
-                accountNames[k] = "Livret JEUNE"
+                accountNames[k] = EnumAccountType.LIVRET_JEUNE
                 k += 1
-
-            # FIXME: Replace with Enum ?
 
         return accountNames
 
