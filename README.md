@@ -35,9 +35,10 @@
 - When you select a PDF:
   - Parses it into a list of `Transaction` objects.
   - Cleans/normalizes labels.
-  - Categorizes each transaction as `Income` or `Expense` based on the sign of the amount.
+  - Categorizes each transaction with the category you chose for its label, or as `Income` or `Expense` based on the sign of the amount.
   - Saves transactions into SQLite table `Transactions`.
   - Reloads and refreshes the table view with all transactions sorted by most recent date.
+- When you double-click a category in the table, you can choose another one. The choice is saved for that label and applies to past and future transactions with exactly the same label.
 
 ## Repo architecture
 
@@ -59,7 +60,7 @@ The project is organized as a small MVC-ish stack:
 
 - `mysmartwallet.services.transaction_service.TransactionService`
   - Filters/normalizes parsed transactions
-  - Assigns a basic category (`Income`/`Expense`)
+  - Assigns the category associated with the label, or a basic one (`Income`/`Expense`)
   - Saves them through the repository
 
 ### `database/` (SQLite)

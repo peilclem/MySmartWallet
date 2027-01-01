@@ -1,5 +1,6 @@
 import logging
 
+from mysmartwallet.database.CategoryRepository import CategoryRepository
 from mysmartwallet.database.TransactionRepository import TransactionRepository
 from mysmartwallet.models.parsers.base import PdfParser
 from mysmartwallet.services.transactionService import TransactionService
@@ -19,6 +20,7 @@ class TransactionController:
         parser: PdfParser,
         transactionService: TransactionService,
         transactionRepository: TransactionRepository,
+        categoryRepository: CategoryRepository,
     ):
         """Instanciate the transaction controller widget
 
@@ -32,15 +34,38 @@ class TransactionController:
             Service for handling transaction-related business logic.
         transactionRepository : TransactionRepository
             Repository for managing transaction data persistence.
+        categoryRepository : CategoryRepository
+            Repository providing the categories the user can choose.
         """
         self.view = view
         self.parser = parser
         self.transactionService = transactionService
         self.transactionRepository = transactionRepository
+        self.categoryRepository = categoryRepository
 
+        self.view.setCategories(self.categoryRepository.getAllCategories())
         self.loadTransactionsIntoView()
 
         self.view.importClicked.connect(self.importTransactions)
+        self.view.categoryChosen.connect(self.associateLabel)
+
+    def associateLabel(self, label: str, categoryName: str):
+        """Save the category the user chose for a label
+
+        Parameters
+        ----------
+        label : str
+            Label of the transaction
+        categoryName : str
+            Name of the chosen category
+        """
+        try:
+            self.transactionService.associateLabel(label, categoryName)
+        except Exception:
+            logger.exception("Failed to save the category of a label")
+            return
+
+        self.view.updateCategory(label, categoryName)
 
     def importTransactions(self, filePath: str):
         """Get transactions from a pdf imported by the user
