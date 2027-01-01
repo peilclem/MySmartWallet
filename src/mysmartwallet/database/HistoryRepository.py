@@ -2,7 +2,7 @@ from mysmartwallet.database.DatabaseManager import DatabaseManager
 
 
 class HistoryRepository:
-    """Manage connection with the history table in the database"""
+    """Manage connection with the AccountBalances table in the database"""
 
     def __init__(self, db: DatabaseManager):
         """Initialize HistoryRepository
@@ -27,7 +27,7 @@ class HistoryRepository:
             Balance of the account at the given date
         """
         query = """
-        INSERT INTO History
+        INSERT INTO AccountBalances
         (Account_id, Date, Balance)
         VALUES (?, ?, ?)
         """
@@ -52,7 +52,7 @@ class HistoryRepository:
             True if the history entry exists, False otherwise
         """
         query = """
-        SELECT * FROM History
+        SELECT * FROM AccountBalances
         WHERE Account_id = ? AND Date = ?
         """
 
@@ -69,6 +69,6 @@ class HistoryRepository:
         list
             List of all history entries
         """
-        query = """SELECT * FROM History"""
+        query = """SELECT * FROM AccountBalances"""
         rows = self.db.fetchAll(query)
         return rows
