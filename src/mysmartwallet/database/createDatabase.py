@@ -1,18 +1,89 @@
 import logging
 import sqlite3
+from pathlib import Path
 
 from mysmartwallet.config.config import CONFIG
+from mysmartwallet.utils.enums import EnumCategory, EnumCategoryType
 
 logger = logging.getLogger(__name__)
 
 
-def createDatabase():
+# The app has a single user until users are managed in the database
+DEFAULT_USER_ID = 1
+
+# (type, parent category, sub-categories)
+DEFAULT_CATEGORIES = [
+    (
+        EnumCategoryType.EXPENSE,
+        EnumCategory.DEPENSES_COURANTES,
+        [
+            EnumCategory.EAU,
+            EnumCategory.ELECTRICITE,
+            EnumCategory.COURSES,
+            EnumCategory.INTERNET,
+            EnumCategory.TELEPHONE,
+        ],
+    ),
+    (EnumCategoryType.EXPENSE, EnumCategory.LOGEMENT, [EnumCategory.LOYER]),
+    (
+        EnumCategoryType.EXPENSE,
+        EnumCategory.LOISIRS,
+        [EnumCategory.RESTAURANT, EnumCategory.CINEMA],
+    ),
+    (
+        EnumCategoryType.INCOME,
+        EnumCategory.REVENUS,
+        [EnumCategory.SALAIRE, EnumCategory.REMBOURSEMENT],
+    ),
+    (EnumCategoryType.TRANSFER, EnumCategory.VIREMENT_INTERNE, []),
+]
+
+
+def _addDefaultData(cursor: sqlite3.Cursor):
+    """Add the default user, and the default categories if there are none
+
+    Parameters
+    ----------
+    cursor : sqlite3.Cursor
+        Cursor on the database to fill
     """
-    Create tables of the database
+    cursor.execute(
+        "INSERT OR IGNORE INTO Users (User_id, Login, Name, Email) VALUES (?, ?, ?, ?)",
+        (DEFAULT_USER_ID, "local", "Local user", "local"),
+    )
+
+    if cursor.execute("SELECT 1 FROM Categories LIMIT 1").fetchone():
+        return
+
+    query = """
+    INSERT INTO Categories (Category_name, Parent_id, Type, User_id)
+    VALUES (?, ?, ?, ?)
+    """
+    for categoryType, parent, children in DEFAULT_CATEGORIES:
+        cursor.execute(query, (parent, None, categoryType, DEFAULT_USER_ID))
+        parentId = cursor.lastrowid
+        cursor.executemany(
+            query,
+            [(child, parentId, categoryType, DEFAULT_USER_ID) for child in children],
+        )
+
+
+def createDatabase(dbPath: Path = CONFIG.DB_PATH) -> sqlite3.Connection:
+    """Create the missing tables of the database and add the default data
+
+    Parameters
+    ----------
+    dbPath : Path, optional
+        Path to the database file
+
+    Returns
+    -------
+    sqlite3.Connection
+        Open connection with the database
     """
     logger.debug("Creating database")
-    CONFIG.DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    con = sqlite3.connect(str(CONFIG.DB_PATH))
+    dbPath.parent.mkdir(parents=True, exist_ok=True)
+    con = sqlite3.connect(str(dbPath))
     cursor = con.cursor()
 
     # Tables de dimension
@@ -106,6 +177,8 @@ def createDatabase():
     """
     )
 
+    _addDefaultData(cursor)
+
     # Commit the changes
     con.commit()
 
@@ -113,4 +186,4 @@ def createDatabase():
 
 
 if __name__ == "__main__":
-    createDatabase()
+    createDatabase().close()

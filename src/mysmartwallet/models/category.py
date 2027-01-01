@@ -11,6 +11,7 @@ class Category:
     parentId: int | None = None
     type: EnumCategoryType = EnumCategoryType.EXPENSE
     userId: int | None = None
+    id: int | None = None
 
     @property
     def isRoot(self) -> bool:

@@ -118,6 +118,28 @@ class TransactionRepository:
         self.db.executeMany(query, data)
         self.db.commit()
 
+    def updateCategoryByLabel(self, label: str, categoryName: str):
+        """Set the category of all the transactions with a given label
+
+        Parameters
+        ----------
+        label : str
+            Label of the transactions to update
+        categoryName : str
+            Name of the category
+        """
+        if self._hasLegacyCategoryColumn():
+            query = "UPDATE Transactions SET Category = ? WHERE Label = ?"
+        else:
+            query = """
+            UPDATE Transactions
+            SET Category_id =
+                (SELECT Category_id FROM Categories WHERE Category_name = ? LIMIT 1)
+            WHERE Label = ?
+            """
+        self.db.execute(query, (categoryName, label))
+        self.db.commit()
+
     def getAll(self):
         """Fetch all transactions from the database
 

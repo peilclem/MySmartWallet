@@ -5,7 +5,9 @@ from PySide6.QtWidgets import QApplication
 
 from mysmartwallet.config.config import CONFIG
 from mysmartwallet.controllers.transactionController import TransactionController
+from mysmartwallet.database.CategoryRepository import CategoryRepository
 from mysmartwallet.database.DatabaseManager import DatabaseManager
+from mysmartwallet.database.LabelCategoryRepository import LabelCategoryRepository
 from mysmartwallet.database.TransactionRepository import TransactionRepository
 from mysmartwallet.models.parsers.cic import CICParser
 from mysmartwallet.services.transactionService import TransactionService
@@ -27,7 +29,12 @@ def main():
 
     db = DatabaseManager(CONFIG.DB_PATH)
     transactionRepository = TransactionRepository(db)
-    transactionService = TransactionService(transactionRepository)
+    categoryRepository = CategoryRepository(db)
+    transactionService = TransactionService(
+        transactionRepository=transactionRepository,
+        categoryRepository=categoryRepository,
+        labelCategoryRepository=LabelCategoryRepository(db),
+    )
     parser = CICParser()
 
     view = TransactionWidget()
@@ -37,6 +44,7 @@ def main():
         parser=parser,
         transactionService=transactionService,
         transactionRepository=transactionRepository,
+        categoryRepository=categoryRepository,
     )
 
     view.show()

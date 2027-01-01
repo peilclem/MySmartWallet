@@ -25,6 +25,26 @@ class EnumCategoryType(StrEnum):
         return cls.EXPENSE if amount < 0 else cls.INCOME
 
 
+class EnumCategory(StrEnum):
+    """Default categories, added to the database when it has none"""
+
+    DEPENSES_COURANTES = "Dépenses courantes"
+    EAU = "Eau"
+    ELECTRICITE = "Électricité"
+    COURSES = "Courses"
+    INTERNET = "Internet"
+    TELEPHONE = "Téléphone"
+    LOGEMENT = "Logement"
+    LOYER = "Loyer"
+    LOISIRS = "Loisirs"
+    RESTAURANT = "Restaurant"
+    CINEMA = "Cinéma"
+    REVENUS = "Revenus"
+    SALAIRE = "Salaire"
+    REMBOURSEMENT = "Remboursement"
+    VIREMENT_INTERNE = "Virement interne"
+
+
 class EnumAccountType(StrEnum):
     """Type of a bank account, shared by all the parsers"""
 

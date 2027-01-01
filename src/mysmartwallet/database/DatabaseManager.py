@@ -1,5 +1,6 @@
-import sqlite3
 from pathlib import Path
+
+from mysmartwallet.database.createDatabase import createDatabase
 
 
 class DatabaseManager:
@@ -10,15 +11,11 @@ class DatabaseManager:
 
         Parameters
         ----------
-        dbPath : str
+        dbPath : Path
             Path to the database file
         """
-        if not Path.exists(dbPath):
-            from mysmartwallet.database.createDatabase import createDatabase
-
-            createDatabase()
-
-        self.conn = sqlite3.connect(str(dbPath))
+        # Also run on an existing database, to add what older versions lack
+        self.conn = createDatabase(dbPath)
 
     def execute(self, query: str, params: tuple = ()):
         """Execute a query
